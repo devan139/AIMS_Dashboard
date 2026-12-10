@@ -74,43 +74,49 @@ export function OverviewPage() {
     <div className="space-y-6">
       {error && <ErrorBanner message={error} onRetry={() => void loadData()} />}
 
-      <section className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
+      <section className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
         <StatCard
-          label="Total Sessions"
+          compact
+          label="Sessions"
           value={summary.total_sessions}
-          sublabel={`${summary.total_shooters} shooter(s) · Avg ${formatDuration(summary.average_session_duration_seconds)}`}
+          sublabel={`Avg ${formatDuration(summary.average_session_duration_seconds)}`}
           icon={Layers}
         />
         <StatCard
+          compact
           label="Total Shots"
           value={summary.total_shots}
-          sublabel={`${summary.shot_distribution.miss} miss(es) · ${summary.shot_distribution.outside_hit} outside hit(s)`}
+          sublabel={`${summary.shot_distribution.miss} miss · ${summary.shot_distribution.outside_hit} outside`}
           icon={Crosshair}
         />
         <StatCard
-          label="Average Score"
-          value={summary.average_score.toFixed(2)}
-          sublabel="Points per session"
+          compact
+          label="Avg Score"
+          value={summary.average_score.toFixed(1)}
+          sublabel="Per session"
           icon={Target}
         />
         <StatCard
+          compact
           label="Best Score"
           value={summary.best_score}
-          sublabel="Highest recorded session"
+          sublabel="Peak session"
           icon={Award}
           accent
         />
         <StatCard
+          compact
           label="Accuracy"
           value={`${summary.overall_accuracy_percentage.toFixed(1)}%`}
-          sublabel="Hits (including outside hits) / total shots"
+          sublabel="All hits / shots"
           icon={Percent}
           accent
         />
         <StatCard
+          compact
           label="Bullseyes"
           value={summary.total_bullseyes}
-          sublabel={`${summary.bullseye_percentage.toFixed(1)}% of all shots`}
+          sublabel={`${summary.bullseye_percentage.toFixed(1)}% of shots`}
           icon={Flame}
           accent
         />
