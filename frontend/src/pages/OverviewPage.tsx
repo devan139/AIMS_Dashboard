@@ -7,6 +7,7 @@ import {
   ScoreTrendChart,
   ShotDistributionChart,
 } from '../components/Charts';
+import { ShotImpactBoard } from '../components/ShotImpactBoard';
 import { StatCard } from '../components/StatCard';
 import { EmptyState, ErrorBanner, LoadingState } from '../components/StateViews';
 import { useDashboard } from '../context/DashboardContext';
@@ -114,6 +115,8 @@ export function OverviewPage() {
           accent
         />
       </section>
+
+      <ShotImpactBoard />
 
       <section className="grid grid-cols-1 gap-4 lg:grid-cols-2">
         <ScoreTrendChart data={trends} />
