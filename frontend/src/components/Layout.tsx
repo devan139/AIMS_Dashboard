@@ -37,6 +37,7 @@ export function Layout({ children }: { children: ReactNode }) {
     shooters,
     health,
     healthError,
+    isSampleMode,
     isRefreshing,
     lastUpdated,
     triggerRefresh,
@@ -87,15 +88,23 @@ export function Layout({ children }: { children: ReactNode }) {
         <div className="flex items-center gap-2">
           <span
             className={`h-2 w-2 rounded-full ${
-              dbOnline ? 'bg-lime-400' : 'bg-rose-400'
+              dbOnline ? 'bg-lime-400' : isSampleMode ? 'bg-amber-400' : 'bg-rose-400'
             }`}
           />
           <span className="font-medium text-slate-200">
-            {dbOnline ? 'MySQL Connected' : 'API / DB Degraded'}
+            {dbOnline
+              ? 'MySQL Connected'
+              : isSampleMode
+                ? 'Showing Sample Data'
+                : 'Connecting...'}
           </span>
         </div>
         <p className="mt-1 truncate text-[11px] text-slate-400">
-          {dbOnline ? health?.database_name : healthError ?? 'Check backend server'}
+          {dbOnline
+            ? health?.database_name
+            : isSampleMode
+              ? 'Backend offline · sample mode'
+              : healthError ?? 'Checking backend'}
         </p>
       </div>
     </div>
@@ -216,7 +225,23 @@ export function Layout({ children }: { children: ReactNode }) {
           </div>
         </header>
 
-        <main className="mx-auto w-full max-w-7xl flex-1 p-4 sm:p-6">{children}</main>
+        <main className="mx-auto w-full max-w-7xl flex-1 p-4 sm:p-6">
+          {isSampleMode && !dbOnline && (
+            <div className="mb-4 flex items-center justify-between gap-3 rounded-lg border border-amber-500/30 bg-amber-500/10 px-3.5 py-2 text-xs text-amber-200">
+              <span>
+                <strong className="font-semibold">Showing Sample Data</strong> — Backend is not connected.
+              </span>
+              <button
+                type="button"
+                onClick={triggerRefresh}
+                className="rounded border border-amber-400/40 px-2 py-0.5 text-[11px] font-medium text-amber-100 hover:bg-amber-500/20"
+              >
+                Retry Live
+              </button>
+            </div>
+          )}
+          {children}
+        </main>
       </div>
     </div>
   );

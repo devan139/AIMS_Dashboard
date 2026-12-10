@@ -7,7 +7,7 @@ import {
   useState,
   type ReactNode,
 } from 'react';
-import { apiClient } from '../api/client';
+import { apiClient, subscribeSampleMode } from '../api/client';
 import type { DashboardFilters, HealthResponse, Shooter } from '../types/api';
 
 interface DashboardContextValue {
@@ -19,6 +19,7 @@ interface DashboardContextValue {
   shooters: Shooter[];
   health: HealthResponse | null;
   healthError: string | null;
+  isSampleMode: boolean;
   refreshTick: number;
   isRefreshing: boolean;
   setIsRefreshing: (value: boolean) => void;
@@ -49,6 +50,7 @@ export function DashboardProvider({ children }: { children: ReactNode }) {
   const [shooters, setShooters] = useState<Shooter[]>([]);
   const [health, setHealth] = useState<HealthResponse | null>(null);
   const [healthError, setHealthError] = useState<string | null>(null);
+  const [isSampleMode, setIsSampleMode] = useState(false);
   const [refreshTick, setRefreshTick] = useState(0);
   const [isRefreshing, setIsRefreshing] = useState(false);
   const [lastUpdated, setLastUpdated] = useState<Date | null>(null);
@@ -67,6 +69,10 @@ export function DashboardProvider({ children }: { children: ReactNode }) {
       setHealth(null);
       setHealthError(err instanceof Error ? err.message : 'Unable to reach API');
     }
+  }, []);
+
+  useEffect(() => {
+    return subscribeSampleMode(setIsSampleMode);
   }, []);
 
   useEffect(() => {
@@ -122,6 +128,7 @@ export function DashboardProvider({ children }: { children: ReactNode }) {
       shooters,
       health,
       healthError,
+      isSampleMode,
       refreshTick,
       isRefreshing,
       setIsRefreshing,
@@ -138,6 +145,7 @@ export function DashboardProvider({ children }: { children: ReactNode }) {
       shooters,
       health,
       healthError,
+      isSampleMode,
       refreshTick,
       isRefreshing,
       lastUpdated,

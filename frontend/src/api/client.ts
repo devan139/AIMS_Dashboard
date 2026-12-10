@@ -1,3 +1,11 @@
+import {
+  getSampleSessionDetail,
+  getSampleSessions,
+  getSampleSessionShots,
+  getSampleSummary,
+  getSampleTrends,
+  SAMPLE_SHOOTERS,
+} from '../data/sampleData';
 import type {
   DashboardFilters,
   DashboardSummary,
@@ -15,6 +23,27 @@ export const API_BASE_URL = (RAW_BASE_URL && RAW_BASE_URL.trim()
   : 'http://127.0.0.1:8000'
 ).replace(/\/+$/, '');
 
+type SampleModeListener = (isSample: boolean) => void;
+const sampleListeners = new Set<SampleModeListener>();
+let currentSampleMode = false;
+
+export function subscribeSampleMode(listener: SampleModeListener): () => void {
+  sampleListeners.add(listener);
+  listener(currentSampleMode);
+  return () => {
+    sampleListeners.delete(listener);
+  };
+}
+
+function setSampleMode(value: boolean) {
+  if (currentSampleMode !== value) {
+    currentSampleMode = value;
+    for (const listener of sampleListeners) {
+      listener(value);
+    }
+  }
+}
+
 export class ApiError extends Error {
   status: number;
   constructor(message: string, status: number) {
@@ -22,6 +51,12 @@ export class ApiError extends Error {
     this.name = 'ApiError';
     this.status = status;
   }
+}
+
+function isOfflineOrUnavailable(err: unknown): boolean {
+  if (err instanceof DOMException && err.name === 'AbortError') return false;
+  if (err instanceof ApiError) return err.status >= 500;
+  return true;
 }
 
 async function fetchJson<T>(path: string, signal?: AbortSignal): Promise<T> {
@@ -49,7 +84,24 @@ async function fetchJson<T>(path: string, signal?: AbortSignal): Promise<T> {
     throw new ApiError(detail, response.status);
   }
 
+  setSampleMode(false);
   return parsed as T;
+}
+
+async function fetchWithFallback<T>(
+  path: string,
+  fallback: () => T,
+  signal?: AbortSignal
+): Promise<T> {
+  try {
+    return await fetchJson<T>(path, signal);
+  } catch (err) {
+    if (isOfflineOrUnavailable(err)) {
+      setSampleMode(true);
+      return fallback();
+    }
+    throw err;
+  }
 }
 
 function buildFilterParams(
@@ -81,19 +133,21 @@ export const apiClient = {
   },
 
   getShooters(signal?: AbortSignal): Promise<Shooter[]> {
-    return fetchJson<Shooter[]>('/api/shooters', signal);
+    return fetchWithFallback('/api/shooters', () => SAMPLE_SHOOTERS, signal);
   },
 
   getDashboardSummary(filters: DashboardFilters, signal?: AbortSignal): Promise<DashboardSummary> {
-    return fetchJson<DashboardSummary>(
+    return fetchWithFallback(
       `/api/dashboard/summary${buildFilterParams(filters)}`,
+      () => getSampleSummary(filters),
       signal
     );
   },
 
   getDashboardTrends(filters: DashboardFilters, signal?: AbortSignal): Promise<DashboardTrendPoint[]> {
-    return fetchJson<DashboardTrendPoint[]>(
+    return fetchWithFallback(
       `/api/dashboard/trends${buildFilterParams(filters)}`,
+      () => getSampleTrends(filters),
       signal
     );
   },
@@ -104,17 +158,36 @@ export const apiClient = {
     pageSize: number,
     signal?: AbortSignal
   ): Promise<PaginatedSessionsResponse> {
-    return fetchJson<PaginatedSessionsResponse>(
+    return fetchWithFallback(
       `/api/sessions${buildFilterParams(filters, { page, page_size: pageSize })}`,
+      () => getSampleSessions(filters, page, pageSize),
       signal
     );
   },
 
-  getSessionDetail(sessionId: number, signal?: AbortSignal): Promise<SessionDetail> {
-    return fetchJson<SessionDetail>(`/api/sessions/${sessionId}`, signal);
+  async getSessionDetail(sessionId: number, signal?: AbortSignal): Promise<SessionDetail> {
+    try {
+      return await fetchJson<SessionDetail>(`/api/sessions/${sessionId}`, signal);
+    } catch (err) {
+      if (isOfflineOrUnavailable(err)) {
+        setSampleMode(true);
+        const found = getSampleSessionDetail(sessionId);
+        if (found) return found;
+        throw new ApiError(`Sample session ${sessionId} not found.`, 404);
+      }
+      throw err;
+    }
   },
 
-  getSessionShots(sessionId: number, signal?: AbortSignal): Promise<ShotDetailItem[]> {
-    return fetchJson<ShotDetailItem[]>(`/api/sessions/${sessionId}/shots`, signal);
+  async getSessionShots(sessionId: number, signal?: AbortSignal): Promise<ShotDetailItem[]> {
+    try {
+      return await fetchJson<ShotDetailItem[]>(`/api/sessions/${sessionId}/shots`, signal);
+    } catch (err) {
+      if (isOfflineOrUnavailable(err)) {
+        setSampleMode(true);
+        return getSampleSessionShots(sessionId);
+      }
+      throw err;
+    }
   },
 };
