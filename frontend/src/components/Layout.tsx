@@ -42,7 +42,7 @@ export function Layout({ children }: { children: ReactNode }) {
     triggerRefresh,
   } = useDashboard();
 
-  const hasFilters = filters.shooterId !== null || filters.fromDate !== '' || filters.toDate !== '';
+  const hasFilters = filters.shooterId !== null;
   const dbOnline = health?.status === 'ok' && health?.database === 'connected';
 
   const sidebarContent = (
@@ -171,21 +171,27 @@ export function Layout({ children }: { children: ReactNode }) {
                 ))}
               </select>
 
-              <input
-                type="date"
-                aria-label="From date"
-                value={filters.fromDate}
-                onChange={(e) => setFromDate(e.target.value)}
-                className="rounded-lg border border-slate-800 bg-[#111822] px-2.5 py-1.5 text-xs text-slate-200 focus:border-lime-400/50 focus:outline-none"
-              />
+              <label className="inline-flex items-center gap-1.5 rounded-lg border border-slate-800 bg-[#111822] px-2.5 py-1.5 text-xs text-slate-200 focus-within:border-lime-400/50">
+                <span className="text-[11px] text-slate-400">From</span>
+                <input
+                  type="date"
+                  aria-label="From date"
+                  value={filters.fromDate}
+                  onChange={(e) => setFromDate(e.target.value)}
+                  className="bg-transparent text-xs text-slate-200 focus:outline-none"
+                />
+              </label>
 
-              <input
-                type="date"
-                aria-label="To date"
-                value={filters.toDate}
-                onChange={(e) => setToDate(e.target.value)}
-                className="rounded-lg border border-slate-800 bg-[#111822] px-2.5 py-1.5 text-xs text-slate-200 focus:border-lime-400/50 focus:outline-none"
-              />
+              <label className="inline-flex items-center gap-1.5 rounded-lg border border-slate-800 bg-[#111822] px-2.5 py-1.5 text-xs text-slate-200 focus-within:border-lime-400/50">
+                <span className="text-[11px] text-slate-400">To</span>
+                <input
+                  type="date"
+                  aria-label="To date"
+                  value={filters.toDate}
+                  onChange={(e) => setToDate(e.target.value)}
+                  className="bg-transparent text-xs text-slate-200 focus:outline-none"
+                />
+              </label>
 
               {hasFilters && (
                 <button

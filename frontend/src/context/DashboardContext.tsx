@@ -30,13 +30,22 @@ interface DashboardContextValue {
 const DashboardContext = createContext<DashboardContextValue | undefined>(undefined);
 
 const AUTO_REFRESH_MS = 10_000;
+const DEFAULT_FROM_DATE = '2026-12-01';
+
+function getTodayIsoDate(): string {
+  const now = new Date();
+  const year = now.getFullYear();
+  const month = String(now.getMonth() + 1).padStart(2, '0');
+  const day = String(now.getDate()).padStart(2, '0');
+  return `${year}-${month}-${day}`;
+}
 
 export function DashboardProvider({ children }: { children: ReactNode }) {
-  const [filters, setFilters] = useState<DashboardFilters>({
+  const [filters, setFilters] = useState<DashboardFilters>(() => ({
     shooterId: null,
-    fromDate: '',
-    toDate: '',
-  });
+    fromDate: DEFAULT_FROM_DATE,
+    toDate: getTodayIsoDate(),
+  }));
   const [shooters, setShooters] = useState<Shooter[]>([]);
   const [health, setHealth] = useState<HealthResponse | null>(null);
   const [healthError, setHealthError] = useState<string | null>(null);
@@ -88,7 +97,11 @@ export function DashboardProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const clearFilters = useCallback(() => {
-    setFilters({ shooterId: null, fromDate: '', toDate: '' });
+    setFilters({
+      shooterId: null,
+      fromDate: DEFAULT_FROM_DATE,
+      toDate: getTodayIsoDate(),
+    });
   }, []);
 
   const markUpdated = useCallback(() => {
